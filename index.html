@@ -298,7 +298,8 @@ input.big::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
   #main .btn,.nav,.fchips button,.seg button,#bottom button,.month > button{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .4s,background-color .4s,color .4s,border-color .4s}
   #main .btn:active:not(:disabled),.nav:active,.fchips button:active,.seg button:active,#bottom button:active,.month > button:active{transform:scale(.97)}
   #main .btn:hover:not(:disabled){box-shadow:0 4px 14px rgba(0,0,0,.08)}
-  .rc{transition:transform .35s cubic-bezier(.16,1,.3,1)}
+  .rc{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s}
+  @media (hover:hover) and (pointer:fine){ .rc:hover{transform:scale(1.03);box-shadow:0 10px 26px rgba(0,0,0,.10);z-index:2} .rc:active{transform:scale(1.01)} }
   #toast div{animation:toastIn .75s cubic-bezier(.16,1,.3,1) both}
   @keyframes toastIn{from{opacity:0;transform:translateY(24px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
   .nav .cnt.pop{animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both}
