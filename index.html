@@ -287,6 +287,24 @@ input.big::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
 .bkmoney{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:0 14px}
 .bkcalc{background:var(--line2);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:14px}
 .bkwarn{color:var(--bad);font-weight:600;font-size:14px;min-height:0;margin-top:6px}
+/* ---------- อนิเมชัน (เพิ่มเฉพาะการเคลื่อนไหว ไม่เปลี่ยนธีม/เลย์เอาต์) ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .rv{animation:rvIn 1.15s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*90ms)}
+  @keyframes rvIn{from{opacity:0;transform:translateY(22px);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+  .gx{transform-origin:left center;animation:gxIn 1.6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.35s + var(--i,0)*90ms)}
+  @keyframes gxIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .gy{transform-origin:center bottom;animation:gyIn 1.6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.35s + var(--i,0)*110ms)}
+  @keyframes gyIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  #main .btn,.nav,.fchips button,.seg button,#bottom button,.month > button{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .4s,background-color .4s,color .4s,border-color .4s}
+  #main .btn:active:not(:disabled),.nav:active,.fchips button:active,.seg button:active,#bottom button:active,.month > button:active{transform:scale(.97)}
+  #main .btn:hover:not(:disabled){box-shadow:0 4px 14px rgba(0,0,0,.08)}
+  .rc{transition:transform .35s cubic-bezier(.16,1,.3,1)}
+  #toast div{animation:toastIn .75s cubic-bezier(.16,1,.3,1) both}
+  @keyframes toastIn{from{opacity:0;transform:translateY(24px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+  .nav .cnt.pop{animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+  body,.card,.kpi{transition:background-color .4s,color .4s}
+}
 @media (max-width:1100px){ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .grid2{grid-template-columns:1fr} }
 @media (max-width:860px){
   .side{display:none}
@@ -521,7 +539,7 @@ function doLogin() {
 function startApp() {
   document.getElementById('login').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
-  render(); load();
+  animNext(); render(); load();
 }
 function load() {
   var seq = ++S.loadSeq, m = S.month;
@@ -552,6 +570,7 @@ function renderHead() {
   var nav = TABS.filter(function (t) { return t[0] !== 'settings'; });
   document.getElementById('snav').innerHTML = nav.slice(0, 4).map(navBtn).join('') + '<div class="sec">การเงิน<\/div>' + nav.slice(4).map(navBtn).join('');
   document.getElementById('navSet').outerHTML = navBtn(TABS.filter(function (t) { return t[0] === 'settings'; })[0]).replace('class="nav', 'id="navSet" class="nav');
+  if (S.data) { var od = overdue().length; if (od !== S.lastOd && od && !reduceMotion()) [].forEach.call(document.querySelectorAll('#snav .cnt'), function (e) { e.classList.add('pop'); }); S.lastOd = od; }
   document.getElementById('bottom').innerHTML = BOTTOM.map(function (k) { var t = TABS.filter(function (x) { return x[0] === k; })[0]; return '<button data-tab="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + ic(t[2]) + t[1].replace('รับชำระเงิน', 'รับเงิน').replace('ปฏิทินจอง', 'จองห้อง') + '<\/button>'; }).join('');
   if (S.data) {
     var n = S.data.settings.dormName || 'หอพัก';
@@ -580,6 +599,40 @@ function render() {
   el.innerHTML = '<div class="ph"><div class="grow"><h1>' + tt[0] + '<\/h1><p>' + tt[1] + (S.tab !== 'settings' && S.tab !== 'report' ? ' · ' + periodLabel() : '') + '<\/p><\/div><\/div>' + body;
   window.scrollTo(0, y);
   bx = document.querySelector('.board'); if (bx) bx.scrollLeft = bsx;
+  // อนิเมชันเฉพาะตอนข้อมูลมาครั้งแรก / ผู้ใช้เปลี่ยนหน้า-ตัวกรอง (ไม่เล่นซ้ำตอนบันทึกหรือซิงก์)
+  if (S.animAt && !el.querySelector('.loading')) { var fresh = Date.now() - S.animAt < 15000; S.animAt = 0; if (fresh) animateIn(el); }
+}
+function animNext() { S.animAt = Date.now(); }
+function reduceMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function countUp(el) {
+  var txt = el.textContent, m = txt.match(/^(\D*?)(\d[\d,]*(?:\.\d+)?)([\s\S]*)$/);
+  if (!m) return;
+  var target = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, comma = m[2].indexOf(',') >= 0;
+  if (!(target > 0)) return;
+  var t0 = performance.now() + 250, D = 1600;
+  function fmt(v) { var x = v.toFixed(dec); if (comma) { var pr = x.split('.'); pr[0] = pr[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); x = pr.join('.'); } return m[1] + x + m[3]; }
+  var done = false;
+  el.textContent = fmt(0);
+  // กันพลาด: ถ้าเบราว์เซอร์หยุด requestAnimationFrame (แอปอยู่เบื้องหลัง) ก็ยังจบที่ค่าจริง
+  setTimeout(function () { done = true; el.textContent = txt; }, 250 + D + 60);
+  (function step(now) {
+    if (done || !el.isConnected) return;
+    var k = Math.min(1, Math.max(0, (now - t0) / D));
+    if (k >= 1) { el.textContent = txt; return; } // จบที่ข้อความเดิมเป๊ะ
+    el.textContent = fmt(target * (1 - Math.pow(1 - k, 4)));
+    requestAnimationFrame(step);
+  })(performance.now());
+}
+function animateIn(root) {
+  if (reduceMotion()) return;
+  var els = [].slice.call(root.querySelectorAll('.ph, .kpi, #main > .card, .card .card, .board .rc, .step, .list .it')).slice(0, 48);
+  els.forEach(function (e, i) { e.style.setProperty('--i', Math.min(i, 12)); e.classList.add('rv'); });
+  [].slice.call(root.querySelectorAll('.kpi .v')).forEach(countUp);
+  [].slice.call(root.querySelectorAll('.bar i')).forEach(function (e, i) { e.style.setProperty('--i', Math.min(i, 12)); e.classList.add('gx'); });
+  [].slice.call(root.querySelectorAll('.chart i')).forEach(function (e, i) { e.style.setProperty('--i', Math.min(i >> 1, 12)); e.classList.add('gy'); });
+  setTimeout(function () {
+    [].slice.call(root.querySelectorAll('.rv, .gx, .gy')).forEach(function (e) { e.classList.remove('rv', 'gx', 'gy'); e.style.removeProperty('--i'); });
+  }, 3200);
 }
 function tickLoad() {
   clearTimeout(S.loadTick);
@@ -591,7 +644,7 @@ function tickLoad() {
     tickLoad();
   }, 1000);
 }
-function go(tab) { closeModal(); S.tab = tab; ls('rent.tab', tab); render(); window.scrollTo(0, 0); if (tab === 'report' && !S.sum) loadSummary(); }
+function go(tab) { closeModal(); animNext(); S.tab = tab; ls('rent.tab', tab); render(); window.scrollTo(0, 0); if (tab === 'report' && !S.sum) loadSummary(); }
 
 // ผังห้อง: คอลัมน์ = ชั้น (เรียงไปทางขวา), ห้องในชั้นเรียงลงล่าง
 function board(rows, cardFn) {
@@ -2474,7 +2527,7 @@ function val(id) { var e = document.getElementById(id); return e ? e.value : '';
 document.getElementById('sIcon').outerHTML = ic('search');
 [].forEach.call(document.querySelectorAll('img.logoimg'), function (im) { im.src = LOGO; });
 document.querySelector('.user .link').innerHTML = ic('out');
-function setMonth(m) { S.bk = null; S.bkErr = null; S.month = m; S.dRange = 'month'; ls('rent.drange', 'month'); S.data = null; closePeriod(); render(); load(); }
+function setMonth(m) { animNext(); S.bk = null; S.bkErr = null; S.month = m; S.dRange = 'month'; ls('rent.drange', 'month'); S.data = null; closePeriod(); render(); load(); }
 document.getElementById('mPrev').onclick = function () { setMonth(addMonth(S.month, -1)); };
 document.getElementById('mNext').onclick = function () { setMonth(addMonth(S.month, 1)); };
 document.getElementById('mLabel').onclick = function (e) { e.stopPropagation(); var p = document.getElementById('pPanel'); if (p.classList.contains('hidden')) openPeriod(); else closePeriod(); };
@@ -2497,15 +2550,15 @@ document.addEventListener('click', function (ev) {
   if (a === 'reload') { load(); return; }
   if (!S.data) return;
   if (a === 'close') closeModal();
-  else if (a === 'dRange') { S.dRange = t.dataset.v; ls('rent.drange', S.dRange); closePeriod(); render(); }
+  else if (a === 'dRange') { animNext(); S.dRange = t.dataset.v; ls('rent.drange', S.dRange); closePeriod(); render(); }
   else if (a === 'dApply') {
     var f1 = val('d-from'), f2 = val('d-to');
     if (!f1 || !f2) { toast('เลือกวันที่ให้ครบ', 'bad'); return; }
-    S.dFrom = f1; S.dTo = f2; S.dRange = 'custom'; ls('rent.dfromD', f1); ls('rent.dtoD', f2); ls('rent.drange', 'custom'); closePeriod(); render();
+    animNext(); S.dFrom = f1; S.dTo = f2; S.dRange = 'custom'; ls('rent.dfromD', f1); ls('rent.dtoD', f2); ls('rent.drange', 'custom'); closePeriod(); render();
   }
-  else if (a === 'mode') { S.mode = t.dataset.v; ls('rent.mode', S.mode); render(); }
-  else if (a === 'filter') { S.filter = t.dataset.v; render(); }
-  else if (a === 'payFilter') { S.payFilter = t.dataset.v; render(); }
+  else if (a === 'mode') { animNext(); S.mode = t.dataset.v; ls('rent.mode', S.mode); render(); }
+  else if (a === 'filter') { animNext(); S.filter = t.dataset.v; render(); }
+  else if (a === 'payFilter') { animNext(); S.payFilter = t.dataset.v; render(); }
   else if (a === 'roomView') { document.getElementById('q').value = ''; document.getElementById('sres').classList.add('hidden'); openRoomView(room); }
   else if (a === 'openMeter') openMeter(room);
   else if (a === 'scan') openScanner(t.dataset.f, t.dataset.target);
