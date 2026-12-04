@@ -257,7 +257,7 @@ input.big::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
 .cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal-h{text-align:center;font-size:12.5px;color:var(--mut);font-weight:600;padding:2px 0}
 .cal-h.we{color:var(--bad)}
-.cd{min-height:108px;min-width:0;border:1.5px solid #e3d7c7;background:#fff;border-radius:12px;padding:6px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:stretch;justify-content:flex-start;box-shadow:0 1px 2px rgba(60,40,20,.06);transition:border-color .15s,box-shadow .15s}
+.cd{min-height:108px;min-width:0;border:1.5px solid #e3d7c7;background:#fff;border-radius:12px;padding:6px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:stretch;justify-content:flex-start;box-shadow:0 1px 2px rgba(60,40,20,.06);transition:border-color .15s}
 .cd:hover{border-color:var(--pri2);box-shadow:0 4px 12px rgba(60,40,20,.12)}
 .cd .dn{display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:700;font-size:15px;color:var(--ink)}
 .cd .dn small{font-weight:600;font-size:11px;white-space:nowrap;padding:0 7px;border-radius:999px;line-height:1.7;background:var(--ok-soft);color:var(--ok)}
@@ -287,21 +287,108 @@ input.big::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
 .bkmoney{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:0 14px}
 .bkcalc{background:var(--line2);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:14px}
 .bkwarn{color:var(--bad);font-weight:600;font-size:14px;min-height:0;margin-top:6px}
-/* ---------- อนิเมชัน (เพิ่มเฉพาะการเคลื่อนไหว ไม่เปลี่ยนธีม/เลย์เอาต์) ---------- */
+/* ---------- ธีมกระจก (Glass): สีเดิมของหอพัก เพิ่มความใส + เส้นแสงขอบบน + แสงเรืองจางๆ ด้านหลัง ----------
+   การ์ดเบลอเฉพาะจอคอม (มือถือไม่เบลอ ให้เลื่อนลื่น); แถบบน/เมนู/ป๊อปอัป/แจ้งเตือนเป็นกระจกฝ้า */
+:root{
+  --glass:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.8) 58%,rgba(255,255,255,.87));
+  --glass-edge:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.6);
+  --ctl:42px;
+  --mut:#897c70; /* เดิม #8f8276: เข้มขึ้นนิดเดียว ให้ตัวหนังสือสีจางบนพื้นกระจกยังอ่านชัดเท่าเดิม (คอนทราสต์ ≥ ของเดิม) */
+}
+body{background:transparent}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 620px at 6% -8%,rgba(208,122,54,.2),transparent 62%),radial-gradient(820px 600px at 104% 106%,rgba(123,63,34,.14),transparent 60%),
+    radial-gradient(680px 480px at 82% 4%,rgba(42,127,184,.08),transparent 62%),radial-gradient(560px 440px at 38% 72%,rgba(208,122,54,.07),transparent 66%)}
+.card,.kpi,.lbox{background:var(--glass);box-shadow:var(--glass-edge),var(--sh)}
+.card.loading{background:var(--glass)}
+.rc{background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(255,255,255,.85));box-shadow:var(--glass-edge),var(--sh)}
+.btn:not(.primary):not(.acc):not(.ok):not(.ghost){background:rgba(255,255,255,.74)}
+.btn.primary,.btn.acc,.btn.ok{box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.month{background:rgba(255,255,255,.78)}
+.side{background:rgba(255,255,255,.62);border-right-color:rgba(236,228,217,.85);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3)}
+/* แถบบน: ใช้ ::before เบลอแทนตัวแถบ (ถ้าเบลอที่ตัวแถบ กล่องเลือกเดือนบนมือถือ (position:fixed) จะยึดตำแหน่งผิด) */
+.topbar{background:none;border-bottom-color:rgba(236,228,217,.85)}
+.topbar::before{content:'';position:absolute;inset:0;z-index:-1;background:rgba(249,245,239,.74);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+#pPanel,.sres{background:rgba(255,255,255,.88);border-color:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3)}
+#pPanel{box-shadow:var(--glass-edge),0 16px 44px rgba(60,40,20,.18)}
+.modal{background:rgba(40,25,15,.4)}
+.modal .box{background:rgba(255,255,255,.93);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);box-shadow:var(--glass-edge),0 20px 60px rgba(40,25,15,.25)}
+#toast div{background:rgba(42,33,27,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.2)}
+#toast div.bad{background:rgba(194,55,47,.9)} #toast div.ok{background:rgba(47,138,87,.9)}
+@media (min-width:861px){ .card,.kpi,.lbox{-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)} }
+/* เงาตอนชี้เมาส์: วาดไว้ล่วงหน้าแล้วจางเข้า (เคลื่อนไหวด้วย opacity อย่างเดียว ไม่ animate เงา) */
+.rc::before,#main .btn::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0}
+.rc::before{box-shadow:0 10px 26px rgba(0,0,0,.10)}
+#main .btn{position:relative}
+#main .btn::after{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+
+/* ---------- แถบไฮไลต์ไหล: แคปซูลเดียวต่อกลุ่ม อยู่หลังตัวที่เลือก (ตัวที่เลือกโปร่งพื้น ให้แคปซูลเป็นพื้นแทน) ---------- */
+.mo-pill{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:999px}
+.seg.mo-glide,.fchips.mo-glide,.sc-alts.mo-glide{position:relative}
+.side .mo-pill{background:var(--pri);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(123,63,34,.22)}
+.side.mo-glide .nav{position:relative;z-index:1}
+.side.mo-glide .nav.on,.side.mo-glide .nav.on:hover{background:none}
+.side .nav.mo-c-off{color:var(--ink2)!important} .side .nav.mo-c-on{color:#fff!important}
+#bottom .mo-pill{background:var(--pri-soft);border-radius:14px}
+#bottom.mo-glide button{position:relative;z-index:1}
+#bottom.mo-glide button.on{background:none}
+#bottom button.mo-c-off{color:var(--mut)!important} #bottom button.mo-c-on{color:var(--pri)!important}
+.seg .mo-pill{background:#fff;border-radius:9px;box-shadow:0 1px 3px rgba(60,40,20,.14)}
+.seg.mo-glide > button{position:relative;z-index:1}
+.seg.mo-glide > button.on{background:none;box-shadow:none}
+.seg > button.mo-c-off{color:var(--ink2)!important} .seg > button.mo-c-on{color:var(--pri)!important}
+/* ชิปกรอง: พื้นขาวของชิปย้ายไปไว้ใน ::before (อยู่ใต้แคปซูล) ตัวหนังสือ/ขอบยังอยู่บนแคปซูล */
+.fchips .mo-pill{background:var(--pri)}
+.fchips.mo-glide{isolation:isolate}
+.fchips.mo-glide > button{position:relative;background:transparent}
+.fchips.mo-glide > button::before{content:'';position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.9);z-index:-1}
+.fchips.mo-glide > button.on{background:transparent}
+.fchips.mo-glide > button.on::before{background:none}
+.fchips > button.mo-c-off{color:var(--ink2)!important;border-color:var(--line)!important} .fchips > button.mo-c-on{color:#fff!important;border-color:var(--pri)!important}
+.sc-alts .mo-pill{background:#fff}
+.sc-alts.mo-glide > button{position:relative;z-index:1}
+.sc-alts.mo-glide > button.on{background:none}
+
+/* ---------- ของที่อยู่แถวเดียวกันสูงเท่ากัน: คอม 42px · มือถือ 44px ---------- */
+.search input{height:var(--ctl);min-height:0;padding-block:0}
+.month{height:var(--ctl);padding:3px}
+.month > button{height:100%}
+.row > .seg{min-height:var(--ctl);align-items:stretch;flex-shrink:0;max-width:100%}
+.row > .seg > button{display:flex;align-items:center;white-space:nowrap}
+.row:has(> .seg) > .btn,.row:has(> .fchips) > .btn{min-height:0;height:var(--ctl)}
+.row > .fchips{align-items:stretch;padding-block:0}
+.row > .fchips > button{height:var(--ctl);display:inline-flex;align-items:center}
+.row > input,.row > select{height:var(--ctl);min-height:0;padding-block:0}
+
+/* ---------- อนิเมชัน (มาตรฐาน 4 ธ.ค.): ใช้แค่ opacity / transform · เคารพการตั้งค่าลดการเคลื่อนไหว ---------- */
 @media (prefers-reduced-motion:no-preference){
-  .rv{animation:rvIn 1.15s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*90ms)}
-  @keyframes rvIn{from{opacity:0;transform:translateY(22px);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
-  .gx{transform-origin:left center;animation:gxIn 1.6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.35s + var(--i,0)*90ms)}
+  /* การ์ดเข้าหน้า: ลอยขึ้น + จางเข้า ทีละใบห่างกัน 55ms */
+  .rv{animation:rvIn .8s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*55ms)}
+  @keyframes rvIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+  .gx{transform-origin:left center;animation:gxIn 1.1s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.2s + var(--i,0)*45ms)}
   @keyframes gxIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-  .gy{transform-origin:center bottom;animation:gyIn 1.6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.35s + var(--i,0)*110ms)}
+  .gy{transform-origin:center bottom;animation:gyIn 1.1s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.2s + var(--i,0)*45ms)}
   @keyframes gyIn{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-  #main .btn,.nav,.fchips button,.seg button,#bottom button,.month > button{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .4s,background-color .4s,color .4s,border-color .4s}
+  /* แคปซูลไหล 0.9s · สีตัวอักษรเปลี่ยนตาม 0.6s */
+  .mo-pill.go{transition:transform .9s cubic-bezier(.16,1,.3,1),width .9s cubic-bezier(.16,1,.3,1),height .9s cubic-bezier(.16,1,.3,1);will-change:transform}
+  #main .btn,.nav,.fchips button,.seg button,#bottom button,.month > button{transition:transform .35s cubic-bezier(.16,1,.3,1),background-color .4s,color .6s ease,border-color .6s ease}
+  .sc-alts button{transition:color .6s ease}
   #main .btn:active:not(:disabled),.nav:active,.fchips button:active,.seg button:active,#bottom button:active,.month > button:active{transform:scale(.97)}
-  #main .btn:hover:not(:disabled){box-shadow:0 4px 14px rgba(0,0,0,.08)}
-  .rc{transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s}
-  @media (hover:hover) and (pointer:fine){ .rc:hover{transform:scale(1.03);box-shadow:0 10px 26px rgba(0,0,0,.10);z-index:2} .rc:active{transform:scale(1.01)} }
-  #toast div{animation:toastIn .75s cubic-bezier(.16,1,.3,1) both}
-  @keyframes toastIn{from{opacity:0;transform:translateY(24px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+  #main .btn::after,.rc::before{transition:opacity .35s ease}
+  #main .btn:hover:not(:disabled)::after{opacity:1}
+  .rc{transition:transform .35s cubic-bezier(.16,1,.3,1)}
+  @media (hover:hover) and (pointer:fine){ .rc:hover{transform:scale(1.03);z-index:2} .rc:hover::before{opacity:1} .rc:active{transform:scale(1.01)} }
+  /* ของที่ถูกดันไหลไปที่ใหม่ (FLIP) · ของที่โผล่ใหม่จางเข้า */
+  .mo-flip{transition:transform .9s cubic-bezier(.16,1,.3,1)}
+  @keyframes moFade{from{opacity:0}to{opacity:1}}
+  .mo-in{animation:moFade .5s ease both}
+  /* ป๊อปอัป: พื้นหลังจางเข้า + กล่องลอยขึ้นเล็กน้อย */
+  @keyframes moUp{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:none}}
+  .modal:not(.hidden){animation:moFade .28s ease both}
+  .modal:not(.hidden) .box{animation:moUp .5s cubic-bezier(.22,1,.36,1) backwards} /* backwards: ปล่อย transform คืนเมื่อจบ ให้กล่องไหลตอนขยาย/หดได้ */
+  #pPanel:not(.hidden){animation:moUp .45s cubic-bezier(.22,1,.36,1) both}
+  #toast div{animation:toastIn .55s cubic-bezier(.22,1,.36,1) both}
+  @keyframes toastIn{from{opacity:0;transform:translate3d(0,16px,0) scale(.98)}to{opacity:1;transform:none}}
   .nav .cnt.pop{animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both}
   @keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
   body,.card,.kpi{transition:background-color .4s,color .4s}
@@ -365,6 +452,10 @@ input.big::placeholder{font-size:16px;font-weight:500;letter-spacing:0}
   .cd .bk .g{display:none}
 }
 @media (max-width:520px){ .kpi .v{font-size:22px} .mcards{grid-template-columns:1fr 1fr} .kv{grid-template-columns:96px 1fr} }
+@media (max-width:860px){
+  :root{--ctl:44px}
+  .bottom{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.6),0 8px 30px rgba(60,40,20,.18)}
+}
 </style>
 </head>
 <body>
@@ -610,12 +701,12 @@ function countUp(el) {
   if (!m) return;
   var target = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, comma = m[2].indexOf(',') >= 0;
   if (!(target > 0)) return;
-  var t0 = performance.now() + 250, D = 1600;
+  var t0 = performance.now() + 150, D = 1100; // นับขึ้น ~1.1 วินาที
   function fmt(v) { var x = v.toFixed(dec); if (comma) { var pr = x.split('.'); pr[0] = pr[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); x = pr.join('.'); } return m[1] + x + m[3]; }
   var done = false;
   el.textContent = fmt(0);
   // กันพลาด: ถ้าเบราว์เซอร์หยุด requestAnimationFrame (แอปอยู่เบื้องหลัง) ก็ยังจบที่ค่าจริง
-  setTimeout(function () { done = true; el.textContent = txt; }, 250 + D + 60);
+  setTimeout(function () { done = true; el.textContent = txt; }, 150 + D + 60);
   (function step(now) {
     if (done || !el.isConnected) return;
     var k = Math.min(1, Math.max(0, (now - t0) / D));
@@ -627,14 +718,125 @@ function countUp(el) {
 function animateIn(root) {
   if (reduceMotion()) return;
   var els = [].slice.call(root.querySelectorAll('.ph, .kpi, #main > .card, .card .card, .board .rc, .step, .list .it')).slice(0, 48);
-  els.forEach(function (e, i) { e.style.setProperty('--i', Math.min(i, 12)); e.classList.add('rv'); });
+  els.forEach(function (e, i) { e.style.setProperty('--i', Math.min(i, 10)); e.classList.add('rv'); });
   [].slice.call(root.querySelectorAll('.kpi .v')).forEach(countUp);
   [].slice.call(root.querySelectorAll('.bar i')).forEach(function (e, i) { e.style.setProperty('--i', Math.min(i, 12)); e.classList.add('gx'); });
   [].slice.call(root.querySelectorAll('.chart i')).forEach(function (e, i) { e.style.setProperty('--i', Math.min(i >> 1, 12)); e.classList.add('gy'); });
   setTimeout(function () {
     [].slice.call(root.querySelectorAll('.rv, .gx, .gy')).forEach(function (e) { e.classList.remove('rv', 'gx', 'gy'); e.style.removeProperty('--i'); });
-  }, 3200);
+  }, 2400);
 }
+// ---------- แถบไฮไลต์ไหล (sliding pill) ----------
+// แต่ละกลุ่มตัวเลือก (เมนูซ้าย, แถบล่างมือถือ, ปุ่มสลับ, ชิปกรอง, ตัวเลือกในหน้าสแกน) มีแคปซูลเดียวอยู่หลังตัวที่เลือก
+// หน้าจอวาดใหม่ทั้งหน้าทุกครั้ง: จำตำแหน่งเดิมไว้ สร้างแคปซูลที่ตำแหน่งเดิมก่อนแล้วค่อยไหลไปตัวใหม่
+// ไหลเฉพาะตอนตัวที่เลือกเปลี่ยน (บันทึก/ซิงก์เบื้องหลังที่วาดหน้าใหม่ด้วยตัวเลือกเดิม แคปซูลอยู่นิ่ง)
+var GLIDE = [
+  { sel: '.side', items: '.nav' },
+  { sel: '#bottom', items: ':scope > button' },
+  { sel: '.seg', items: ':scope > button' },
+  { sel: '.fchips', items: ':scope > button' },
+  { sel: '.sc-alts', items: ':scope > button' }
+];
+var GLM = {};
+function glSig(b) { return b.getAttribute('data-tab') || ((b.getAttribute('data-act') || '') + '=' + (b.getAttribute('data-v') || b.textContent.trim())); }
+function glKey(box, g, items) { var h = box.closest('#pPanel,#modalBox,#scan,#main,.side,#bottom'); return (h ? h.id || h.className : '') + '|' + g.sel + '|' + items.map(glSig).join(','); }
+// ตำแหน่งในกล่อง (ไม่นับการย่อตอนกดปุ่ม scale(.97))
+function glRect(b, box) {
+  var r = b.getBoundingClientRect(), br = box.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+  return { x: r.left + (r.width - w) / 2 - br.left - box.clientLeft + box.scrollLeft, y: r.top + (r.height - h) / 2 - br.top - box.clientTop + box.scrollTop, w: w, h: h };
+}
+function glPut(p, r) { p.style.width = r.w + 'px'; p.style.height = r.h + 'px'; p.style.transform = 'translate3d(' + r.x + 'px,' + r.y + 'px,0)'; }
+function glSame(a, b) { return a && b && Math.abs(a.x - b.x) < .5 && Math.abs(a.y - b.y) < .5 && Math.abs(a.w - b.w) < .5 && Math.abs(a.h - b.h) < .5; }
+// เส้นโค้งเดียวกับ CSS cubic-bezier(.16,1,.3,1) 0.9s — ใช้หาว่าแคปซูลที่กำลังไหลอยู่ตรงไหนตอนหน้าถูกวาดใหม่
+function glEase(t) {
+  function bx(s) { return 3 * .16 * s * (1 - s) * (1 - s) + 3 * .3 * s * s * (1 - s) + s * s * s; }
+  function by(s) { return 3 * s * (1 - s) * (1 - s) + 3 * s * s * (1 - s) + s * s * s; }
+  var lo = 0, hi = 1; for (var i = 0; i < 20; i++) { var m = (lo + hi) / 2; if (bx(m) < t) lo = m; else hi = m; }
+  return by((lo + hi) / 2);
+}
+function glSeen(m, now) {
+  if (!m || !m.from || !(now - m.t0 < 900)) return m;
+  var k = glEase((now - m.t0) / 900); function mix(a, b) { return a + (b - a) * k; }
+  return { x: mix(m.from.x, m.x), y: mix(m.from.y, m.y), w: mix(m.from.w, m.w), h: mix(m.from.h, m.h) };
+}
+// สีตัวอักษรเปลี่ยนตามแคปซูล: ตัวใหม่เริ่มจากสีปกติ ตัวเก่าเริ่มจากสีที่เลือก แล้วค่อยๆ เปลี่ยน (0.6s)
+function glColor(items, newOn, oldId) {
+  var old = items.filter(function (b) { return glSig(b) === oldId; })[0];
+  newOn.classList.add('mo-c-off'); if (old) old.classList.add('mo-c-on');
+  void newOn.offsetWidth;
+  requestAnimationFrame(function () { newOn.classList.remove('mo-c-off'); if (old) old.classList.remove('mo-c-on'); });
+}
+function glSync(box, g, quiet) {
+  var items = [].slice.call(box.querySelectorAll(g.items)), on = items.filter(function (b) { return b.classList.contains('on'); });
+  var pill = box.querySelector(':scope > .mo-pill');
+  if (on.length !== 1 || items.length < 2) { if (pill) pill.remove(); if (box.classList.contains('mo-glide')) box.classList.remove('mo-glide'); return; }
+  if (!box.getClientRects().length || !on[0].getClientRects().length) return; // ซ่อนอยู่: วางตอนแสดง
+  if (!box.classList.contains('mo-glide')) box.classList.add('mo-glide');
+  var b = on[0], to = glRect(b, box), id = glSig(b), key = glKey(box, g, items), now = performance.now(), m = GLM[key], from = null, still = quiet || reduceMotion();
+  if (!pill) {
+    pill = document.createElement('span'); pill.className = 'mo-pill'; pill.setAttribute('aria-hidden', 'true'); box.insertBefore(pill, box.firstChild);
+    var at = glSeen(m, now);
+    if (at && (m.id !== id || at !== m) && !glSame(at, to) && !still) {
+      from = at; glPut(pill, at); void pill.offsetWidth; pill.classList.add('go'); pill._until = now + 950;
+      if (m.id !== id) glColor(items, b, m.id);
+      requestAnimationFrame(function () { glPut(pill, to); });
+    } else glPut(pill, to);
+  } else if (pill._id !== id) { // เปลี่ยนในที่ (ไม่ได้วาดใหม่)
+    if (!still) { from = glSeen(m, now) || pill._r; pill.classList.add('go'); pill._until = now + 950; } else pill.classList.remove('go');
+    glPut(pill, to);
+  } else if (!glSame(pill._r, to)) { // ตัวเลือกเดิม แต่กลุ่มเปลี่ยนขนาด/เลื่อน
+    if (!(pill._until > now)) pill.classList.remove('go');
+    glPut(pill, to);
+  }
+  pill._id = id; pill._r = to;
+  var rec = { id: id, x: to.x, y: to.y, w: to.w, h: to.h };
+  if (from) { rec.from = from; rec.t0 = now; } else if (m && m.id === id && m.from && now - m.t0 < 900) { rec.from = m.from; rec.t0 = m.t0; }
+  GLM[key] = rec;
+}
+function glideAll(quiet) { GLIDE.forEach(function (g) { [].forEach.call(document.querySelectorAll(g.sel), function (box) { glSync(box, g, quiet); }); }); }
+// ---------- ในหน้าต่างป๊อปอัป: ส่วนไหนขยาย/หด ของที่อยู่ข้างล่างไหลไปที่ใหม่ (FLIP) · ของที่โผล่ใหม่จางเข้า ----------
+var FLT = typeof WeakMap === 'function' ? new WeakMap() : null;
+function moFadeIn(el) { el.classList.remove('mo-in'); void el.offsetWidth; el.classList.add('mo-in'); clearTimeout(el._inT); el._inT = setTimeout(function () { el.classList.remove('mo-in'); }, 600); }
+function flipModal(fresh) {
+  var box = document.getElementById('modalBox');
+  if (!FLT || !box || document.getElementById('modal').classList.contains('hidden')) return;
+  var kids = [].slice.call(box.children), base = kids.length ? kids[0].offsetTop : 0, still = fresh || reduceMotion();
+  // กล่องอยู่กลางจอ (มือถืออยู่ชิดล่าง): ขยายแล้วขอบบนขยับ → ให้กล่องไหลจากที่เดิมแทนการกระโดด
+  var bm = 0; try { var bcs = getComputedStyle(box).transform; if (bcs && bcs !== 'none') bm = new DOMMatrixReadOnly(bcs).m42; } catch (e) { }
+  var bt = box.getBoundingClientRect().top - bm, ob = FLT.get(box); FLT.set(box, bt);
+  if (!still && ob != null && Math.abs(ob - bt) >= 1 && !(box.getAnimations && box.getAnimations().some(function (an) { return an.animationName; }))) {
+    box.classList.remove('mo-flip'); box.style.transform = 'translate3d(0,' + (ob - bt + bm) + 'px,0)'; void box.offsetWidth;
+    box.classList.add('mo-flip'); box.style.transform = '';
+    clearTimeout(box._flipT); box._flipT = setTimeout(function () { box.classList.remove('mo-flip'); }, 950);
+  }
+  kids.forEach(function (el) {
+    var t = el.offsetTop - base, h = el.offsetHeight, old = FLT.get(el);
+    FLT.set(el, { t: t, h: h });
+    if (still) return;
+    if (!old || (!old.h && h)) { if (h) moFadeIn(el); return; }
+    if (!h || Math.abs(old.t - t) < 1) return;
+    var rest = 0; // กำลังไหลอยู่: เริ่มจากตำแหน่งที่เห็นบนจอตอนนี้
+    try { var cs = getComputedStyle(el).transform; if (cs && cs !== 'none') rest = new DOMMatrixReadOnly(cs).m42; } catch (e) { }
+    el.classList.remove('mo-flip'); el.style.transform = 'translate3d(0,' + (old.t - t + rest) + 'px,0)'; void el.offsetWidth;
+    el.classList.add('mo-flip'); el.style.transform = '';
+    clearTimeout(el._flipT); el._flipT = setTimeout(function () { el.classList.remove('mo-flip'); }, 950);
+  });
+}
+// เฝ้าดูการวาดหน้า: วางแคปซูลก่อนเบราว์เซอร์วาดจอ (ไม่ต้องแก้ฟังก์ชันวาดหน้าเดิม)
+if (typeof MutationObserver === 'function') {
+  new MutationObserver(function (list) {
+    var fresh = false, inModal = false, mb = document.getElementById('modalBox');
+    list.forEach(function (m) {
+      if (m.target === mb && m.type === 'childList') fresh = true;
+      else if (m.target.id === 'modal' && m.type === 'attributes') fresh = true;
+      else if (mb && mb.contains(m.target) && m.type === 'childList') inModal = true;
+    });
+    glideAll(false);
+    if (fresh || inModal) flipModal(fresh);
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+}
+window.addEventListener('resize', function () { glideAll(true); });
+document.getElementById('snav').addEventListener('scroll', function () { glideAll(true); }, { passive: true });
 function tickLoad() {
   clearTimeout(S.loadTick);
   S.loadTick = setTimeout(function () {
@@ -2323,6 +2525,10 @@ var REP_CSS =
   '.bar button{font:inherit;padding:9px 20px;border-radius:8px;border:0;background:#d07a36;color:#fff;font-weight:700;cursor:pointer;font-size:15px}.bar button.g{background:#5a4a3d}' +
   '.bar small{display:block;color:#e9ddd0;font-weight:400;font-size:12.5px;margin-top:2px}' +
   '.bar .og{display:inline-flex;background:#5a4a3d;border-radius:8px;padding:3px}.bar .og button{background:none;padding:6px 14px;font-size:14px}.bar .og button.on{background:#fff;color:#2a211b}' +
+  // ปุ่มแนวตั้ง/แนวนอน: แคปซูลขาวไหลไปตัวที่เลือก (สองปุ่มกว้างเท่ากัน · เลื่อนด้วย transform เท่านั้น)
+  '.bar .og{display:inline-grid;grid-template-columns:1fr 1fr;position:relative;isolation:isolate}.bar .og:before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:#fff;border-radius:6px;z-index:-1}' +
+  '.land .bar .og:before{transform:translateX(100%)}.bar .og button.on{background:none}.bar .og button{transition:color .6s ease}' +
+  '@media (prefers-reduced-motion:no-preference){.bar .og:before{transition:transform .9s cubic-bezier(.16,1,.3,1)}}' +
   '.land .doc{width:297mm;min-height:210mm}' +
   'table.auto{table-layout:auto}table.auto td{overflow:visible}' +
   '@media print{body{background:#fff}.bar{display:none}.doc,.land .doc{width:auto;min-height:0;margin:0;padding:0}}';
