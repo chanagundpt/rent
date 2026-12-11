@@ -4,7 +4,7 @@
  * ตั้งรหัสผ่าน: เมนูในชีต ค่าเช่าห้อง → ตั้งรหัสผ่านเข้าโปรแกรม
  * Deploy: เว็บแอป · Execute as: Me · Who has access: Anyone (ทุกคำสั่งต้องเข้าสู่ระบบด้วยรหัสผ่าน)
  */
-var VERSION = '2026-11-25.1';
+var VERSION = '2026-12-11.1';
 
 var T = {
   rooms: {
@@ -253,6 +253,7 @@ function dueDate_(month, day) {
 function lock_(fn) {
   var l = LockService.getScriptLock();
   if (!l.tryLock(20000)) throw new Error('ระบบกำลังบันทึกอยู่ ลองใหม่อีกครั้ง');
+  MEMO_ = {}; // อ่านชีตใหม่หลังได้คิว — ข้อมูลที่อ่านไว้ก่อนรออาจถูกอีกเครื่องแก้ไปแล้ว
   try { return fn(); } finally { l.releaseLock(); }
 }
 function numStr_(v, label, allowNeg) {
@@ -560,6 +561,16 @@ function saveReading_(o) {
       elecRoll: o.elecRoll ? '1' : '', waterRoll: o.waterRoll ? '1' : '',
       at: now_(), note: String(o.note || '').trim()
     };
+    // o.fields = ช่องที่เครื่องนี้เปิดจด (โหมดไฟอย่างเดียว/น้ำอย่างเดียว) — ช่องอื่นคงค่าที่อยู่ในชีต
+    // กันสองเครื่องแยกจดไฟ/น้ำห้องเดียวกันแล้วเครื่องหลังล้างเลขของเครื่องแรก
+    if (Array.isArray(o.fields)) {
+      var cur = readingOf_(c, month, room);
+      ['elec', 'water'].forEach(function (f) {
+        if (o.fields.indexOf(f) >= 0) return;
+        rec[f] = cur ? cur[f] : ''; rec[f + 'Prev'] = cur ? cur[f + 'Prev'] : ''; rec[f + 'Roll'] = cur ? cur[f + 'Roll'] : '';
+      });
+      if (cur && !rec.note && o.fields.length < 2) rec.note = cur.note;
+    }
     if (rec.elec === '' && rec.water === '') throw new Error('ใส่เลขมิเตอร์อย่างน้อย 1 อย่าง');
     var list = c.readings.slice(), done = false;
     for (var i = 0; i < list.length; i++) if (list[i].month === month && list[i].room === room) { list[i] = rec; done = true; }
@@ -684,10 +695,11 @@ function setPaid_(no, o, viewMonth) {
     if (b.status === ST.CARRIED) throw new Error('ยอดบิลนี้ยกไปรวมในบิล ' + b.carriedTo + ' แล้ว — รับเงินที่บิลนั้น');
     var total = num_(b.total) || 0;
     var amt = num_(o.paidAmt);
+    if (amt === null && String(o.paidAmt == null ? '' : o.paidAmt).trim() !== '') throw new Error('ยอดที่รับต้องเป็นตัวเลข');
     if (amt === null) amt = total;
     if (amt <= 0) throw new Error('ยอดที่รับต้องมากกว่า 0');
     var at = String(o.paidAt || today_());
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) throw new Error('วันที่ชำระไม่ถูกต้อง');
+    dateOk_(at, 'วันที่ชำระ');
     b.paidAmt = String(r2_(amt));
     b.paidAt = at;
     b.payMethod = String(o.payMethod || 'เงินสด');
@@ -710,14 +722,14 @@ function setUnpaid_(no, viewMonth) {
 // ---------- API: ห้อง ----------
 function roomHasData_(c, room) {
   return c.readings.some(function (r) { return r.room === room; }) || c.bills.some(function (b) { return b.room === room; }) ||
-    c.extras.some(function (e) { return e.room === room; });
+    c.extras.some(function (e) { return e.room === room; }) || rows_(T.bookings).some(function (b) { return b.room === room; });
 }
 function saveRoom_(o, orig, viewMonth) {
   return lock_(function () {
     var c = ctx_(), list = c.rooms.slice();
     var room = String(o.room || '').trim();
     if (!room) throw new Error('ใส่เลขห้อง');
-    if (orig && orig !== room && roomHasData_(c, orig)) throw new Error('เปลี่ยนเลขห้องไม่ได้ เพราะห้องนี้มีมิเตอร์/บิลแล้ว');
+    if (orig && orig !== room && roomHasData_(c, orig)) throw new Error('เปลี่ยนเลขห้องไม่ได้ เพราะห้องนี้มีมิเตอร์/บิล/การจองแล้ว');
     if (list.some(function (r) { return r.room === room && r.room !== orig; })) throw new Error('มีห้อง ' + room + ' อยู่แล้ว');
     var rec = {
       room: room, floor: String(o.floor || '').trim(), tenant: String(o.tenant || '').trim(), phone: String(o.phone || '').trim(),
@@ -766,7 +778,7 @@ function setRoomList_(list, viewMonth) {
 function deleteRoom_(room, viewMonth) {
   return lock_(function () {
     var c = ctx_();
-    if (roomHasData_(c, room)) throw new Error('ห้องนี้มีมิเตอร์/บิลแล้ว ลบไม่ได้ — เปลี่ยนสถานะเป็น "ว่าง" แทน');
+    if (roomHasData_(c, room)) throw new Error('ห้องนี้มีมิเตอร์/บิล/การจองแล้ว ลบไม่ได้ — เปลี่ยนสถานะเป็น "ว่าง" แทน');
     writeAll_(T.rooms, c.rooms.filter(function (r) { return r.room !== room; }));
     return getMonth_(viewMonth || today_().slice(0, 7));
   });
@@ -782,7 +794,8 @@ function isDaily_(room) {
 }
 function dateOk_(s, label) {
   s = String(s || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)))) throw new Error(label + ' ไม่ถูกต้อง');
+  // ต้องเป็นวันที่ที่มีจริงในปฏิทิน (2026-02-31 ไม่ผ่าน)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))).toISOString().slice(0, 10) !== s) throw new Error(label + ' ไม่ถูกต้อง');
   return s;
 }
 function dayNum_(s) { return Math.round(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000); }
