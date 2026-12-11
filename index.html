@@ -927,7 +927,9 @@ function monthsBetween(a, b) { var out = [], m = a.slice(0, 7); while (m <= b.sl
 // ช่วงวันที่: ยอดบิล = บิลของเดือนที่ช่วงวันที่ครอบ, รายรับ = ยอดที่ชำระโดยวันที่ชำระอยู่ในช่วง (บิลนำเข้าที่ไม่มีวันที่ชำระ นับตามเดือนของบิล)
 function dateKpis(rows, occ, due) {
   var ds = dateSpan(), ms = monthsBetween(ds[0], ds[1]);
-  var need = ms.filter(function (m) { return !DC[m]; });
+  // บิลของเดือน ม. ครบกำหนดต้นเดือนถัดไป เงินจึงมักเข้าหลังเดือนของบิล — ดูบิล 2 เดือนก่อนช่วงด้วยเพื่อนับเงินที่รับในช่วงวันที่นี้
+  var pre = [addMonth(ms[0], -2), addMonth(ms[0], -1)];
+  var need = pre.concat(ms).filter(function (m) { return !DC[m]; });
   if (need.length) {
     if (!S.dcLoading) {
       S.dcLoading = Promise.all(need.map(function (m) { return api('getMonth', m).then(function (x) { DC[m] = x.rows.filter(function (r) { return r.bill; }).map(function (r) { return r.bill; }); }); }))
@@ -950,7 +952,10 @@ function dateKpis(rows, occ, due) {
       if (b.status === ST.UNPAID) { t.nUn++; t.outstanding += (b.total || 0) - (b.paidAmt || 0); }
     });
   });
-  if (!t.bills) return '<div class="muted" style="margin:-4px 0 10px;font-size:14px">' + dateTh(ds[0], true) + ' – ' + dateTh(ds[1], true) + '<\/div>' + noBillsCard('ช่วงวันที่นี้ยังไม่มีบิลในระบบ');
+  pre.forEach(function (m) {
+    DC[m].forEach(function (b) { if (b.paidAmt && b.paidAt && b.paidAt >= ds[0] && b.paidAt <= ds[1]) t.paid += b.paidAmt; });
+  });
+  if (!t.bills && !t.paid) return '<div class="muted" style="margin:-4px 0 10px;font-size:14px">' + dateTh(ds[0], true) + ' – ' + dateTh(ds[1], true) + '<\/div>' + noBillsCard('ช่วงวันที่นี้ยังไม่มีบิลในระบบ');
   var days = daysBetween(ds[0], ds[1]) + 1;
   var h = '<div class="muted" style="margin:-4px 0 10px;font-size:14px">' + dateTh(ds[0], true) + ' – ' + dateTh(ds[1], true) + ' · ' + days + ' วัน · บิลประจำเดือน ' + monthShort(ms[0]) + (ms.length > 1 ? '–' + monthShort(ms[ms.length - 1]) : '') + '<\/div>' +
     '<div class="kpis">' +
@@ -970,7 +975,7 @@ function dateKpis(rows, occ, due) {
       return '<div title="' + monthLabel(m.month) + ' ยอดบิล ' + money(m.billed) + ' รับในช่วง ' + money(m.paid) + '"><span style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center"><i style="height:' + (m.billed / mx * 100) + '%"><\/i><i class="paid" style="height:' + (Math.min(m.paid, m.billed * 1.5) / mx * 100) + '%"><\/i><\/span><small>' + monthShort(m.month) + '<\/small><\/div>';
     }).join('') + '<\/div><\/div>';
   }
-  return h + '<p class="muted" style="font-size:12.5px;margin:-6px 0 14px">ยอดบิลคิดตามเดือนของบิลที่ช่วงวันที่ครอบ · รายรับนับตามวันที่ชำระ (บิลที่นำเข้าจาก Excel ไม่มีวันที่ชำระ จึงนับตามเดือนของบิล)<\/p>';
+  return h + '<p class="muted" style="font-size:12.5px;margin:-6px 0 14px">ยอดบิลคิดตามเดือนของบิลที่ช่วงวันที่ครอบ · รายรับนับตามวันที่ชำระ รวมเงินที่รับในช่วงนี้ของบิล 2 เดือนก่อนหน้า (บิลที่นำเข้าจาก Excel ไม่มีวันที่ชำระ จึงนับตามเดือนของบิล)<\/p>';
 }
 function noBillsCard(msg) {
   return '<div class="card" style="border:2px dashed var(--acc);box-shadow:none"><h3>' + ic('bill') + esc(msg) + '<\/h3>' +
@@ -1365,7 +1370,7 @@ function updInfo(f) {
 }
 function saveMeter() {
   if (!D) return;
-  var r = rowOf(D.room), p = { month: S.month, room: D.room, note: D.note.trim() }, bad = null, badEl = null, filled = 0;
+  var r = rowOf(D.room), p = { month: S.month, room: D.room, note: D.note.trim(), fields: needF() }, bad = null, badEl = null, filled = 0;
   ['elec', 'water'].forEach(function (f) {
     if (bad) return;
     var name = FN[f], nowS = String(D[f]).trim(), now = numv(nowS);
@@ -2031,13 +2036,20 @@ function billTag(r) {
   if (r.changed) return '<span class="tag warn">ข้อมูลเปลี่ยน ต้องออกใหม่<\/span>';
   return '<span class="tag blue">ออกแล้ว · ยังไม่ชำระ<\/span>';
 }
+// บิลที่ปิดแล้ว (ชำระแล้ว / ยกยอดไปบิลถัดไป) แสดงยอดตามบิลที่ออกจริง ไม่คำนวณใหม่จากค่าเช่า/อัตราปัจจุบัน
+function billedRow(r) {
+  var b = r.bill;
+  if (!b || (b.status !== ST.PAID && b.status !== ST.CARRIED)) return r;
+  return { rent: b.rent || 0, other: b.other || 0, extrasAmt: b.extrasAmt || 0, arrears: b.arrears || 0, total: b.total || 0,
+    elec: { amt: b.elecAmt || 0, units: b.elecUnits }, water: { amt: b.waterAmt || 0, units: b.waterUnits } };
+}
 function needIssue(r) { return r.occupied && r.total !== null && !r._saving && (!r.bill || (r.changed && r.bill.status === ST.UNPAID)); }
 function rBills() {
   var rows = S.data.rows.filter(function (r) { return r.occupied || r.bill; });
   var ready = rows.filter(function (r) { return r.total !== null; });
   var issued = rows.filter(function (r) { return r.bill; });
   var need = rows.filter(needIssue);
-  var sum = ready.reduce(function (a, r) { return a + r.total; }, 0);
+  var sum = ready.reduce(function (a, r) { return a + billedRow(r).total; }, 0);
   var saving = rows.some(function (r) { return r._saving; });
   var h = '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><div class="l">' + ic('meter') + 'พร้อมออกบิล<\/div><div class="v">' + ready.length + ' / ' + rows.filter(function (r) { return r.occupied; }).length + '<\/div><\/div>' +
     '<div class="kpi pri"><div class="l">' + ic('bill') + 'ออกบิลแล้ว<\/div><div class="v">' + issued.length + '<\/div><\/div>' +
@@ -2062,14 +2074,14 @@ function rBills() {
   }
   h += '<div class="card"><table class="t cards"><thead><tr><th class="l">ห้อง<\/th><th>ค่าห้อง<\/th><th>ไฟ<\/th><th>น้ำ<\/th><th>ปรับ/อื่นๆ<\/th><th>ค้างยกมา<\/th><th>รวม<\/th><th class="l">สถานะ<\/th><\/tr><\/thead><tbody>';
   rows.forEach(function (r) {
-    var oth = r.other + r.extrasAmt;
+    var v = billedRow(r), oth = v.other + v.extrasAmt;
     h += '<tr><td class="l head" data-l="ห้อง">' + esc(r.room) + ' <span class="muted" style="font-weight:400">' + esc(r.tenant) + '<\/span><\/td>' +
-      '<td data-l="ค่าห้อง">' + money(r.rent) + '<\/td>' +
-      '<td data-l="ไฟ">' + (r.elec.amt === null ? '<span class="tag elec">ยังไม่จด<\/span>' : money(r.elec.amt) + '<small>' + fmt(r.elec.units) + ' หน่วย<\/small>') + '<\/td>' +
-      '<td data-l="น้ำ">' + (r.water.amt === null ? '<span class="tag water">ยังไม่จด<\/span>' : money(r.water.amt) + '<small>' + fmt(r.water.units) + ' หน่วย<\/small>') + '<\/td>' +
+      '<td data-l="ค่าห้อง">' + money(v.rent) + '<\/td>' +
+      '<td data-l="ไฟ">' + (v.elec.amt === null ? '<span class="tag elec">ยังไม่จด<\/span>' : money(v.elec.amt) + '<small>' + fmt(v.elec.units) + ' หน่วย<\/small>') + '<\/td>' +
+      '<td data-l="น้ำ">' + (v.water.amt === null ? '<span class="tag water">ยังไม่จด<\/span>' : money(v.water.amt) + '<small>' + fmt(v.water.units) + ' หน่วย<\/small>') + '<\/td>' +
       '<td data-l="ค่าปรับ / อื่นๆ"><span>' + (oth ? money(oth) : '–') + ' <button class="btn sm" data-act="extras" data-room="' + esc(r.room) + '">± รายการ<\/button><\/span><\/td>' +
-      '<td data-l="ค้างยกมา">' + (r.arrears ? '<span style="color:var(--bad)">' + money(r.arrears) + '<\/span>' : '–') + '<\/td>' +
-      '<td data-l="รวม"><b>' + (r.total === null ? '–' : money(r.total)) + '<\/b><\/td>' +
+      '<td data-l="ค้างยกมา">' + (v.arrears ? '<span style="color:var(--bad)">' + money(v.arrears) + '<\/span>' : '–') + '<\/td>' +
+      '<td data-l="รวม"><b>' + (v.total === null ? '–' : money(v.total)) + '<\/b><\/td>' +
       '<td class="l" data-l="สถานะ">' + billTag(r) + (r.bill ? ' <button class="btn sm" data-act="viewBill" data-room="' + esc(r.room) + '">ดู<\/button>' : '') + '<\/td><\/tr>';
   });
   return h + '<\/tbody><\/table><\/div>';
@@ -2361,17 +2373,20 @@ function billLines(b) {
   var L = [
     { name: 'ค่าห้องพัก', amt: b.rent || 0 },
     { name: 'ค่าปรับ', amt: fine },
-    { name: 'ค่าไฟ', prev: b.elecPrev, now: b.elecNow, u: b.elecUnits, rate: rateOf(b.elecAmt, b.elecUnits, s.elecRate), amt: b.elecAmt || 0, note: b.elecUnits !== null ? fmt(b.elecUnits) + ' หน่วย' : '' },
-    { name: 'ค่าน้ำ', prev: b.waterPrev, now: b.waterNow, u: b.waterUnits, rate: rateOf(b.waterAmt, b.waterUnits, s.waterRate), amt: b.waterAmt || 0, note: b.waterUnits !== null ? fmt(b.waterUnits) + ' หน่วย' : '' }
+    { name: 'ค่าไฟ', prev: b.elecPrev, now: b.elecNow, u: b.elecUnits, rate: rateOf(b.elecAmt, b.elecUnits, s.elecRate, s.elecMin), amt: b.elecAmt || 0, note: b.elecUnits !== null ? fmt(b.elecUnits) + ' หน่วย' : '' },
+    { name: 'ค่าน้ำ', prev: b.waterPrev, now: b.waterNow, u: b.waterUnits, rate: rateOf(b.waterAmt, b.waterUnits, s.waterRate, s.waterMin), amt: b.waterAmt || 0, note: b.waterUnits !== null ? fmt(b.waterUnits) + ' หน่วย' : '' }
   ];
   if (b.other) L.push({ name: b.otherName || 'ค่าบริการอื่น', amt: b.other });
   others.forEach(function (e) { L.push({ name: e.desc, amt: e.amount }); });
   if (b.arrears) L.push({ name: 'ยอดค้างชำระยกมา', note: b.arrearsFrom ? 'จากบิล ' + b.arrearsFrom : '', amt: b.arrears });
   return L;
 }
-function rateOf(amt, u, def) {
+// ราคาต่อหน่วยที่พิมพ์ = ราคาที่ใช้คิดบิลใบนั้นจริง (บิลเก่าที่ออกก่อนเปลี่ยนอัตรา ไม่ใช้อัตราปัจจุบัน)
+function rateOf(amt, u, def, min) {
   if (!u) return fmt(def);
-  return Math.abs(r2(amt / u) - def) < 0.01 ? fmt(def) : fmt(def) + ' (ขั้นต่ำ)';
+  var used = r2(amt / u);
+  if (Math.abs(used - def) < 0.01) return fmt(def);
+  return min > 0 && used > def && Math.abs(amt - min) < 0.01 ? fmt(def) + ' (ขั้นต่ำ)' : fmt(used);
 }
 function bahtText(n) {
   n = Math.round(Number(n) * 100) / 100;
